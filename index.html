@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>امتحان الملكية الفكرية الإضافي</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf2ff;font:17px/1.7 Tahoma,Arial,sans-serif}
+main{max-width:900px;margin:28px auto;padding:18px}h1,h2,h3{margin:0}p{margin:8px 0;color:#bdcbe0}
+.panel{background:#19263a;border:1px solid #344760;border-radius:20px;padding:24px;margin:16px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+button{font:inherit;color:inherit;background:#25344b;border:1px solid #4b607d;border-radius:12px;padding:9px 16px;cursor:pointer}
+button:hover{background:#344965}button:disabled{opacity:.45;cursor:default}
+.primary,.selected{background:#3656b9;border-color:#8298ef}.meta,small{color:#a9c5ff}
+.en{direction:ltr;text-align:left;font:21px/1.6 Arial,sans-serif;margin:18px 0}
+.choice{min-width:120px}.numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:7px}
+.numbers button{padding:7px 2px;border-radius:8px}.answered{background:#20483e;border-color:#48a889}.current{outline:2px solid #9ab2ff;outline-offset:1px}
+.good{color:#baf4d7}.bad{color:#ffd0d8}.result{border-right:4px solid #48a889}.result.badcard{border-color:#e07788}
+progress{width:100%;height:13px;accent-color:#829bff}[hidden]{display:none!important}
+@media(max-width:520px){main{margin:8px auto;padding:12px}.panel{padding:16px}h1{font-size:24px}.en{font-size:19px}}
+</style>
+</head>
+<body><main>
+<h1>امتحان الملكية الفكرية الإضافي</h1>
+<p>امتحان إضافي من 25 سؤال صح أو خطأ. تظهر الإجابات والشرح بعد التسليم.</p>
+<section id="home"></section>
+<section id="exam" hidden>
+<div class="row"><button id="backHome">الرجوع للامتحانات</button><span id="examTitle" class="meta"></span></div>
+<small id="answeredCount"></small><progress id="bar" max="25" value="0"></progress>
+<div class="panel"><div id="position" class="meta"></div><div id="question" class="en"></div>
+<div class="row"><button class="choice" id="trueChoice">صح · True</button><button class="choice" id="falseChoice">خطأ · False</button></div>
+<div class="row"><button id="prev">السابق</button><button id="next" class="primary">التالي</button></div></div>
+<div class="panel"><h3>الانتقال بين الأسئلة</h3><p>الأخضر يعني أنك أجبت عن السؤال.</p><div class="numbers" id="numbers"></div>
+<div class="row"><button id="submit" class="primary">تسليم الامتحان</button><small id="submitHint"></small></div></div>
+</section>
+<section id="resultView" hidden>
+<div class="row"><button id="resultHome">الرجوع للامتحانات</button><button id="retry">إعادة الامتحان</button></div>
+<div class="panel"><h2 id="score"></h2><p id="scoreDetail"></p></div>
+<div class="row"><button id="wrongOnly" class="primary">مراجعة الأخطاء</button><button id="allResults">كل الإجابات</button></div>
+<div id="reviewList"></div>
+</section>
+<small>يُحفظ تقدم كل امتحان على هذا المتصفح إذا كان التخزين المحلي متاحًا. الإجابات مبنية على الصور المرسلة.</small>
+</main>
+<script>
+const cards=[{"n": 35, "a": false, "q": "An industrial drawing right does not protect the visual design of things that are not purely utilitarian.", "ar": "حق الرسم الصناعي لا يحمي التصميم البصري للأشياء التي ليست وظيفية بحتة.", "why": "وفق صياغة الورقة، نفي حماية التصميم البصري خطأ."}, {"n": 69, "a": true, "q": "The author's right to attribute the work to themselves is a form of moral right.", "ar": "حق المؤلف في نسبة العمل إلى نفسه من الحقوق الأدبية.", "why": "نسبة العمل لصاحبه تسمى حق الأبوة أو النسبة."}, {"n": 52, "a": true, "q": "The TRIPS agreement incorporates the regulations of the Berne Convention.", "ar": "تتضمن اتفاقية تريبس أحكامًا من اتفاقية برن.", "why": "تشمل كثيرًا من أحكام برن مع استثناءات."}, {"n": 25, "a": false, "q": "A patent give a right to make or use or sell an invention.", "ar": "تمنح البراءة حق صنع الاختراع أو استخدامه أو بيعه.", "why": "البراءة تمنح أساسًا حق منع الغير من استغلال الاختراع دون إذن، ولا تضمن حرية الاستغلال."}, {"n": 50, "a": false, "q": "The Universal Copyright Convention was a more demanding agreement than the Berne Convention.", "ar": "كانت الاتفاقية العالمية لحقوق المؤلف أكثر تشددًا من اتفاقية برن.", "why": "الاتفاقية العالمية وضعت متطلبات حماية أقل عمومًا."}, {"n": 54, "a": true, "q": "The World Intellectual Property Organization replaced the United International Bureaux for the Protection of Intellectual Property.", "ar": "حلّت المنظمة العالمية للملكية الفكرية محل المكاتب الدولية المتحدة لحماية الملكية الفكرية.", "why": "WIPO هي المنظمة العالمية للملكية الفكرية."}, {"n": 45, "a": true, "q": "The Berne Convention ensures equal treatment for foreign and domestic authors in signatory countries.", "ar": "تضمن اتفاقية برن معاملة متساوية للمؤلفين الأجانب والمحليين في الدول الموقعة.", "why": "المبدأ هو المعاملة الوطنية."}, {"n": 61, "a": true, "q": "An author has the exclusive right to determine how their work is marketed.", "ar": "للمؤلف الحق الحصري في تحديد كيفية تسويق عمله.", "why": "تخضع ممارسة الحق للقانون والعقود."}, {"n": 37, "a": true, "q": "A trademark is a recognizable sign, design or expression which distinguishes products or services of a particular trader from the similar products or services of other traders.", "ar": "العلامة التجارية إشارة أو تصميم أو تعبير يميز منتجات أو خدمات تاجر عن مثيلاتها لدى غيره.", "why": "الكلمة المفتاحية distinguishes أي يميّز."}, {"n": 58, "a": true, "q": "An author has the right to prevent the publication of their own work.", "ar": "للمؤلف الحق في منع نشر عمله الخاص.", "why": "يرتبط ذلك بحقوق المؤلف، مع مراعاة العقود والقانون."}, {"n": 7, "a": false, "q": "These exclusive rights do not allow intellectual property owners to take advantage of the property they have created and save money.", "ar": "هذه الحقوق الحصرية لا تسمح لأصحاب الملكية الفكرية بالاستفادة مما أبدعوه وتوفير المال.", "why": "يمكن للحقوق الحصرية أن تتيح الاستفادة الاقتصادية."}, {"n": 15, "a": false, "q": "A patent is not a form of intellectual property.", "ar": "براءة الاختراع ليست شكلًا من أشكال الملكية الفكرية.", "why": "البراءة من حقوق الملكية الفكرية."}, {"n": 46, "a": false, "q": "The UK fully implemented the Berne Convention immediately after signing it in 1887.", "ar": "طبقت بريطانيا اتفاقية برن بالكامل فور توقيعها عام 1887.", "why": "وفق الورقة، لم يكتمل التطبيق فورًا."}, {"n": 12, "a": false, "q": "Copyright laws are not standardized to some extent by international agreements such as the Berne Convention and the Universal Copyright Convention.", "ar": "قوانين حقوق المؤلف لا توحّدها إلى حد ما اتفاقيات دولية مثل برن والاتفاقية العالمية لحقوق المؤلف.", "why": "تضع الاتفاقيات معايير مشتركة بدرجات مختلفة."}, {"n": 66, "a": false, "q": "Copyright law prohibits the free distribution of copyrighted works.", "ar": "يحظر قانون حقوق المؤلف توزيع الأعمال المحمية مجانًا.", "why": "يمكن لصاحب الحق السماح بالتوزيع المجاني."}, {"n": 18, "a": true, "q": "The main purpose of intellectual property law is to encourage the creation of a large variety of intellectual goods.", "ar": "الهدف الرئيسي لقانون الملكية الفكرية تشجيع إنتاج مجموعة كبيرة من المنتجات الفكرية.", "why": "الحماية قد تشجع الإبداع."}, {"n": 21, "a": true, "q": "The additional qualification utility patent is sometimes used (primarily in the US) to distinguish the primary meaning from these other types of patents.", "ar": "يُستخدم مصطلح براءة المنفعة أحيانًا، خاصة في الولايات المتحدة، للتمييز بينها وبين أنواع البراءات الأخرى.", "why": "Utility patent يعني براءة منفعة."}, {"n": 17, "a": true, "q": "Patents can generally only be enforced through civil lawsuits.", "ar": "تُنفّذ حقوق البراءات عمومًا من خلال الدعاوى المدنية.", "why": "هذه هي الإجابة المطبوعة، وقد تختلف وسائل الإنفاذ حسب الدولة."}, {"n": 67, "a": true, "q": "The right to transmit or display a work by radio, video, or internet is a copyright right.", "ar": "حق نقل العمل أو عرضه عبر الراديو أو الفيديو أو الإنترنت من حقوق المؤلف.", "why": "يتعلق بإتاحة العمل للجمهور."}, {"n": 23, "a": false, "q": "Software patents are not a type of patent.", "ar": "براءات البرمجيات ليست نوعًا من البراءات.", "why": "قد تُقبل اختراعات برمجية للبراءة حسب الدولة وشروطها."}, {"n": 5, "a": false, "q": "The main purpose of intellectual property law is not to encourage the creation of a wide variety of intellectual goods.", "ar": "الهدف الرئيسي لقانون الملكية الفكرية ليس تشجيع إنشاء مجموعة متنوعة من المنتجات الفكرية.", "why": "من أهدافه تشجيع الإبداع والابتكار."}, {"n": 1, "a": true, "q": "Intellectual property (IP) is a category of property that includes intangible creations of the human intellect.", "ar": "الملكية الفكرية نوع من الملكية يشمل إبداعات العقل البشري غير الملموسة.", "why": "تشمل مثلًا الاختراعات والأعمال الإبداعية."}, {"n": 31, "a": true, "q": "The grant and enforcement of patents are governed by national laws, and also by international treaties.", "ar": "يخضع منح البراءات وإنفاذها للقوانين الوطنية وكذلك للمعاهدات الدولية.", "why": "القوانين والمعاهدات معًا."}, {"n": 72, "a": true, "q": "The term \"exclusive right\" implies that only the copyright holder can exercise the rights granted by copyright.", "ar": "يعني مصطلح الحق الحصري أن صاحب حقوق المؤلف وحده يملك ممارسة الحقوق الممنوحة بموجبها.", "why": "يمكنه أيضًا ترخيص هذه الحقوق للغير."}, {"n": 33, "a": true, "q": "The grant and enforcement of patents are governed by national laws, and also by international treaties.", "ar": "يخضع منح البراءات وإنفاذها للقوانين الوطنية وكذلك للمعاهدات الدولية.", "why": "نفس فكرة سؤال 31."}];
+const exams=[cards];
+const $=id=>document.getElementById(id);
+let state=Array.from({length:1},()=>({answers:Array(25).fill(null),pos:0,done:false}));
+try{
+ const saved=JSON.parse(localStorage.getItem('ipExtraExamStateV1')||'null');
+ if(Array.isArray(saved)&&saved.length===1&&saved.every(s=>Array.isArray(s.answers)&&s.answers.length===25&&s.answers.every(a=>a===null||typeof a==='boolean')&&Number.isInteger(s.pos)&&s.pos>=0&&s.pos<25&&typeof s.done==='boolean'&&(!s.done||s.answers.every(a=>a!==null))))state=saved;
+}catch{}
+let active=0;
+function save(){try{localStorage.setItem('ipExtraExamStateV1',JSON.stringify(state))}catch{}}
+function view(name){for(const id of ['home','exam','resultView'])$(id).hidden=id!==name}
+function element(tag,text,cls){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function scoreOf(i){return exams[i].filter((c,j)=>state[i].answers[j]===c.a).length}
+function home(){
+ view('home');const box=$('home');box.replaceChildren();let grid=element('div',undefined,'grid');
+ state.forEach((s,i)=>{
+  let card=element('article',undefined,'panel');card.append(element('h2','امتحان '+(i+1)));
+  let count=s.answers.filter(a=>a!==null).length;
+  card.append(element('p',s.done?'الدرجة '+scoreOf(i)+' / 25':count?'تمت الإجابة عن '+count+' / 25':'25 سؤالًا'));
+  let b=element('button',s.done?'عرض النتيجة':count?'متابعة الامتحان':'ابدأ الامتحان','primary');
+  b.onclick=()=>{active=i;s.done?results(true):openExam()};card.append(b);grid.append(card);
+ });box.append(grid);
+}
+function openExam(){view('exam');render()}
+function render(){
+ let s=state[active],j=s.pos,c=exams[active][j],count=s.answers.filter(a=>a!==null).length;
+ $('examTitle').textContent='امتحان '+(active+1);
+ $('answeredCount').textContent='أجبت عن '+count+' من 25';$('bar').value=count;
+ $('position').textContent='السؤال '+(j+1)+' من 25';$('question').textContent=c.q;
+ $('trueChoice').className='choice'+(s.answers[j]===true?' selected':'');
+ $('falseChoice').className='choice'+(s.answers[j]===false?' selected':'');
+ $('prev').disabled=j===0;$('next').disabled=j===24;
+ $('submit').disabled=count!==25;$('submitHint').textContent=count===25?'جاهز للتسليم':'أجب عن كل الأسئلة أولًا';
+ let nav=$('numbers');nav.replaceChildren();
+ for(let k=0;k<25;k++){let b=element('button',String(k+1),(s.answers[k]!==null?'answered ':'')+(k===j?'current':''));
+ b.onclick=()=>{s.pos=k;save();render()};nav.append(b)}
+}
+function choose(a){let s=state[active];s.answers[s.pos]=a;save();render()}
+function move(d){let s=state[active];s.pos=Math.max(0,Math.min(24,s.pos+d));save();render()}
+function results(wrong){
+ view('resultView');let s=state[active],score=scoreOf(active);
+ $('score').textContent='امتحان '+(active+1)+' · '+score+' / 25';
+ $('scoreDetail').textContent='صحيح '+score+' · خطأ '+(25-score)+' · '+(score*4)+'٪';
+ $('wrongOnly').className=wrong?'primary':'';$('allResults').className=wrong?'':'primary';
+ let box=$('reviewList');box.replaceChildren();let count=0;
+ exams[active].forEach((c,j)=>{
+  let ok=s.answers[j]===c.a;if(wrong&&ok)return;count++;
+  let p=element('article',undefined,'panel result'+(ok?'':' badcard'));
+  p.append(element('b','سؤال '+(j+1)+' · '+(ok?'إجابة صحيحة':'إجابة خاطئة'),ok?'good':'bad'));
+  p.append(element('div',c.q,'en'));
+  p.append(element('p','إجابتك '+(s.answers[j]?'صح':'خطأ')+' · الحل '+(c.a?'صح':'خطأ')));
+  p.append(element('p',c.ar));p.append(element('p','السبب: '+c.why));box.append(p);
+ });
+ if(!count)box.append(element('p','ممتاز! لا توجد أخطاء لمراجعتها.'));
+}
+$('trueChoice').onclick=()=>choose(true);$('falseChoice').onclick=()=>choose(false);
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('backHome').onclick=home;$('resultHome').onclick=home;
+$('submit').onclick=()=>{let s=state[active];if(s.answers.every(a=>a!==null)){s.done=true;save();results(true)}};
+$('wrongOnly').onclick=()=>results(true);$('allResults').onclick=()=>results(false);
+$('retry').onclick=()=>{state[active]={answers:Array(25).fill(null),pos:0,done:false};save();openExam()};
+home();
+</script>
+</body></html>
